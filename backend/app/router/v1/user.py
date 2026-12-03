@@ -2,6 +2,8 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from app.exceptions.user import UserAlreadyExists
+from app.exceptions.payment import PaymentClientException
+from app.services.billing_services import BillingService, get_billing_service
 from app.schema.user import UserResponse, UserCreate
 from app.services.one_time_password_services import OneTimePasswordService, get_one_time_password_service
 from app.services.user_services import UserService, get_user_service
@@ -22,9 +24,18 @@ async def get_current_user_data(current_user: User = Depends(get_current_user_or
 async def delete_current_user(
     response: Response,
     current_user: User = Depends(get_current_user_or_raise_http_error),
-    user_service: UserService = Depends(get_user_service)
+    user_service: UserService = Depends(get_user_service),
+    billing_service: BillingService = Depends(get_billing_service)
 ):
     user_id, email, name = current_user.id, current_user.email, current_user.display_name
+
+    try:
+        await billing_service.delete_customer(current_user)
+    except PaymentClientException:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="We couldn't cancel your subscription, so your account wasn't deleted. Please try again.",
+        )
 
     await user_service.delete_user(current_user)
     delete_tokens(response)

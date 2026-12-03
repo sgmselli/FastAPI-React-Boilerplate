@@ -38,6 +38,9 @@
           FROM_EMAIL={{ from_email }}
           OTP_SECRET_KEY={{ otp_secret_key }}
           SENTRY_DSN={{ sentry_dsn | default('') }}
+          STRIPE_SECRET_KEY={{ stripe_secret_key }}
+          STRIPE_WEBHOOK_SECRET={{ stripe_webhook_secret }}
+          STRIPE_PRICE_ID={{ stripe_price_id }}
 
     - name: Create env file for database environment variables
       copy:

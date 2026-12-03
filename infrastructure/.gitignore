@@ -3,4 +3,5 @@ terraform.tfvars
 terraform.tfstate
 terraform.tfstate.backup
 
-group_vars/
+ansible/group_vars/*
+!ansible/group_vars/*.example

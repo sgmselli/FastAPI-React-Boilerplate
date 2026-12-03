@@ -21,6 +21,9 @@ class TestSettings(BaseAppSettings):
     redis_port: int = 6379
     redis_db: int = 0
     frontend_url: str = "http://localhost:3000"
+    stripe_secret_key: str = "sk_test_dummy"
+    stripe_webhook_secret: str = "whsec_test"
+    stripe_price_id: str = "price_test"
 
     @property
     def celery_broker_url(self) -> str:

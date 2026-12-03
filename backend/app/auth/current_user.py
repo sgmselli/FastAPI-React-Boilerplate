@@ -40,6 +40,11 @@ async def get_current_user_or_raise_http_error(access_token: str = Cookie(None),
 
     return user
 
+async def require_active_subscription(current_user: User = Depends(get_current_user_or_raise_http_error)) -> User:
+    if not current_user.is_subscribed:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You need an active subscription to access this.")
+    return current_user
+
 async def get_current_user_or_return_none(access_token: str = Cookie(None), user_service: UserService = Depends(get_user_service)) -> User | None:
     """
     Accepts an access token from a cookie and returns a user.

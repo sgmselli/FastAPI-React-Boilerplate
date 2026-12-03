@@ -1,0 +1,47 @@
+# Copy to vm01.yml and fill in. vm01.yml is gitignored.
+# Every key must be present - environment_variables.yml fails on any that are missing.
+---
+app_env: PRODUCTION
+frontend_url: https://yourdomain.com
+
+# database_host must be db - the Docker Compose service name, not localhost
+database_name: yourdb
+database_user: dbadmin
+database_password: <a long random string>
+database_host: db
+
+# From your S3-compatible provider's access keys
+bucket_secret_key: <secret key>
+bucket_access_key_id: <access key id>
+bucket_name: your-bucket
+bucket_region: lon1
+bucket_endpoint_url: https://lon1.digitaloceanspaces.com
+
+# Generate each with `openssl rand -hex 32`, using a different value for each
+access_secret_key: <random 32+ bytes>
+refresh_secret_key: <random 32+ bytes>
+session_secret_key: <random 32+ bytes>
+otp_secret_key: <random 32+ bytes>
+
+# From Google Cloud Console. The redirect URL must be registered there exactly.
+google_client_id: <client id>
+google_client_secret: <client secret>
+google_redirect_url: https://yourdomain.com/api/v1/auth/google/callback
+
+# redis_host must be redis - the Docker Compose service name, not localhost
+redis_host: redis
+redis_port: 6379
+redis_db: 0
+
+# From Brevo
+brevo_api_key: <api key>
+from_email: noreply@yourdomain.com
+
+# From Stripe, all in live mode. The webhook secret is the production endpoint's,
+# https://yourdomain.com/api/v1/billing/webhook - not the one `stripe listen` prints.
+stripe_secret_key: <sk_live_...>
+stripe_webhook_secret: <whsec_...>
+stripe_price_id: <price_...>
+
+# Optional - the backend Sentry DSN. Leave commented out to disable Sentry.
+# sentry_dsn: <dsn>

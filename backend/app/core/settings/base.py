@@ -57,6 +57,9 @@ class BaseAppSettings(BaseSettings):
     brevo_api_key: str | None = None
     from_email: str | None = None
     sentry_dsn: str | None = None
+    stripe_secret_key: str | None = None
+    stripe_webhook_secret: str | None = None
+    stripe_price_id: str | None = None
 
     def is_production(self) -> bool:
         return self.app_env == AppEnvTypes.PRODUCTION

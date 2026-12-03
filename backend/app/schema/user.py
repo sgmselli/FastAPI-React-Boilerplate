@@ -4,12 +4,15 @@ from pydantic_core import PydanticCustomError
 from app.utils.normalizations import normalize_capital_senitive
 from app.utils.validations import validate_password_strength
 from app.schema.user_profile import UserProfileResponse
+from app.schema.billing import SubscriptionResponse
 
 class UserResponse(BaseModel):
     id: int
     email: EmailStr
     display_name: str
     profile: UserProfileResponse
+    is_subscribed: bool
+    subscription: SubscriptionResponse | None
 
     model_config = {"from_attributes": True}
 
