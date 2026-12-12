@@ -56,6 +56,7 @@ class UserService:
             email=email,
             password=hashed_password,
             profile=UserProfile(**UserProfileCreate().model_dump()),
+            subscription=None,
             **user_create.model_dump(exclude={"email", "password", "confirm_password"})
         )
 
@@ -113,6 +114,7 @@ class UserService:
         user = User(
             email=email,
             profile=UserProfile(**UserProfileCreate().model_dump()),
+            subscription=None,
             **user_create.model_dump(exclude={"email", "password", "confirm_password"})
         )
 

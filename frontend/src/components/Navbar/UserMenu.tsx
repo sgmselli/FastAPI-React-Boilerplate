@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, BookOpen, Settings, LogOut } from "lucide-react";
+import { ChevronDown, BookOpen, CreditCard, Settings, LogOut } from "lucide-react";
 
 import { Avatar } from "../Avatar/Avatar";
 
@@ -11,6 +11,7 @@ interface UserMenuProps {
 
 const items = [
     { label: "Documentation", to: "/docs", icon: BookOpen },
+    { label: "Membership", to: "/membership", icon: CreditCard },
     { label: "Settings", to: "/settings", icon: Settings },
     { label: "Logout", to: "/logout", icon: LogOut },
 ];

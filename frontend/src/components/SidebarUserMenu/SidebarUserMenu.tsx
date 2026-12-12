@@ -1,12 +1,13 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { LogOut, Settings } from "lucide-react";
+import { CreditCard, LogOut, Settings } from "lucide-react";
 
 import { Avatar } from "../Avatar/Avatar";
 import { getInitials } from "../../utils/initials";
 import { useAuth } from "../../contexts/auth";
 
 const items = [
+    { label: "Membership", to: "/membership", icon: CreditCard },
     { label: "Settings", to: "/settings", icon: Settings },
     { label: "Logout", to: "/logout", icon: LogOut },
 ];

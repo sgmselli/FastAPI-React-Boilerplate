@@ -32,6 +32,7 @@ describe('UserMenu', () => {
     await userEvent.click(screen.getByRole('button', { name: /Test User/ }))
 
     expect(screen.getByRole('link', { name: /Documentation/ })).toHaveAttribute('href', '/docs')
+    expect(screen.getByRole('link', { name: /Membership/ })).toHaveAttribute('href', '/membership')
     expect(screen.getByRole('link', { name: /Settings/ })).toHaveAttribute('href', '/settings')
     expect(screen.getByRole('link', { name: /Logout/ })).toHaveAttribute('href', '/logout')
   })

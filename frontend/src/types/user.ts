@@ -1,4 +1,5 @@
 import type { UserProfileResponse } from "./userProfile";
+import type { SubscriptionResponse } from "./billing";
 
 export interface UserCreateRequest {
     email: string;
@@ -17,4 +18,6 @@ export interface UserResponse {
     // The full profile name, or the email when no name has been set
     display_name: string;
     profile: UserProfileResponse;
+    is_subscribed: boolean;
+    subscription: SubscriptionResponse | null;
 }

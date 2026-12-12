@@ -6,7 +6,7 @@ import { Route, Routes } from 'react-router-dom'
 import AuthorizedRoute from '../../components/ProtectedRoutes/AuthorizedRoute'
 import { useAuth } from '../../contexts/auth'
 import { API_URL as API } from '../../test/constants'
-import { testUser, withProfileName } from '../../test/handlers'
+import { testUser, withProfileName, withSubscription } from '../../test/handlers'
 import { server } from '../../test/setup'
 import { act, renderWithProviders, screen, waitFor, within } from '../../test/renderWithProviders'
 import { PASSWORD_RESET_COOLDOWN_SECONDS } from '../../hooks/useCooldown'
@@ -60,6 +60,7 @@ describe('Settings page', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'Profile' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'Change Password' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 2, name: 'Subscription' })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'Delete account' })).toBeInTheDocument()
   })
 
@@ -425,6 +426,23 @@ describe('Delete account settings', () => {
   }
   const confirmInput = () => screen.getByLabelText('Delete confirmation input')
   const confirmButton = () => screen.getByRole('button', { name: 'Confirm delete account button' })
+
+  it('warns a subscriber that their subscription is cancelled without a refund', async () => {
+    server.use(http.get(`${API}/user/current`, () => HttpResponse.json(withSubscription())))
+    await renderSettings()
+
+    const dialog = await openDialog()
+
+    expect(within(dialog).getByText(/subscription will be cancelled immediately/)).toBeInTheDocument()
+  })
+
+  it('has no subscription warning for a user without one', async () => {
+    await renderSettings()
+
+    const dialog = await openDialog()
+
+    expect(within(dialog).queryByText(/subscription will be cancelled/)).not.toBeInTheDocument()
+  })
 
   it('does not show the confirmation dialog until the button is clicked', async () => {
     await renderSettings()

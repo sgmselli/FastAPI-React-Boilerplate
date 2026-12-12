@@ -3,8 +3,12 @@ import userEvent from '@testing-library/user-event'
 
 import { Route, Routes } from 'react-router-dom'
 
+import { http, HttpResponse } from 'msw'
+
+import { API_URL as API } from '../test/constants'
 import { renderWithProviders, screen, within } from '../test/renderWithProviders'
-import { testUser } from '../test/handlers'
+import { testUser, withSubscription } from '../test/handlers'
+import { server } from '../test/setup'
 import { AppLayout } from './AppLayout'
 
 function renderLayout(route = '/docs/getting-started') {
@@ -42,6 +46,7 @@ describe('AppLayout', () => {
     await userEvent.click(accountButton)
 
     expect(accountButton).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('link', { name: 'Membership' })).toHaveAttribute('href', '/membership')
     expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings')
     expect(screen.getByRole('link', { name: 'Logout' })).toHaveAttribute('href', '/logout')
   })
@@ -92,5 +97,21 @@ describe('AppLayout', () => {
     await userEvent.click(within(drawer).getByRole('link', { name: 'Settings' }))
 
     expect(screen.queryByRole('button', { name: 'Close menu' })).not.toBeInTheDocument()
+  })
+
+  it('marks the subscribers only guide as locked', async () => {
+    renderLayout('/')
+
+    const link = screen.getByRole('link', { name: /Stripe payments/ })
+    expect(await within(link).findByRole('img', { name: 'Subscribers only' })).toBeInTheDocument()
+  })
+
+  it('drops the lock for a subscriber', async () => {
+    server.use(http.get(`${API}/user/current`, () => HttpResponse.json(withSubscription())))
+    renderLayout('/')
+
+    await screen.findByRole('button', { name: 'Account menu' })
+    const link = screen.getByRole('link', { name: 'Stripe payments' })
+    expect(within(link).queryByRole('img', { name: 'Subscribers only' })).not.toBeInTheDocument()
   })
 })

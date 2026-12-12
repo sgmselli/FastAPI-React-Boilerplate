@@ -15,9 +15,10 @@ from app.core.config import settings
 from app.db.session import get_session
 from app.external_services.s3_client import get_s3_client
 from app.main import app
+from app.services.billing_services import get_payment_client
 from app.models.user import User
 from app.models.user_profile import UserProfile
-from tests.unit.mocks import make_mock_s3_client
+from tests.unit.mocks import make_mock_s3_client, make_mock_payment_client
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 
@@ -109,6 +110,17 @@ def s3_client(client: AsyncClient):
     """
     mock = make_mock_s3_client()
     app.dependency_overrides[get_s3_client] = lambda: mock
+    return mock
+
+
+@pytest.fixture
+def payment_client(client: AsyncClient):
+    """
+    Mock PaymentClient for requests made through `client`, so no test touches a
+    real payment provider. Depends on `client`, whose teardown clears every dependency override.
+    """
+    mock = make_mock_payment_client()
+    app.dependency_overrides[get_payment_client] = lambda: mock
     return mock
 
 

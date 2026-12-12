@@ -5,7 +5,7 @@ Credentials are spread across three stores, and it's easy to set one and forget 
 | Store | Holds | Used by |
 |---|---|---|
 | `infrastructure/terraform/terraform.tfvars` | DigitalOcean token, SSH public key, registry name | Terraform, when you run it locally |
-| `infrastructure/ansible/group_vars/vm01.yml` | Every application secret — database, JWT keys, OAuth, bucket, Brevo | Ansible, rendered into `/root/.env.*` on the droplet |
+| `infrastructure/ansible/group_vars/vm01.yml` | Every application secret — database, JWT keys, OAuth, bucket, Brevo, Stripe | Ansible, rendered into `/root/.env.*` on the droplet |
 | GitHub Actions secrets and variables | DigitalOcean token and SSH private key, Netlify credentials | CD, on every push to `main` |
 
 The first two are covered in [Infrastructure](infrastructure.md) and [Server Provisioning](provisioning.md). This page is the GitHub half.

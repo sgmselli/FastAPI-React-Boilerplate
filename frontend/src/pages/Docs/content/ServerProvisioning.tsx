@@ -4,37 +4,6 @@ import { InlineCode } from "../../../components/Docs/InlineCode"
 import { List } from "../../../components/Docs/List"
 import { Section } from "../../../components/Docs/Section"
 
-const GROUP_VARS = `---
-app_env: PRODUCTION
-frontend_url: https://yourdomain.com
-
-database_name: yourdb
-database_user: dbadmin
-database_password: <a long random string>
-database_host: db
-
-bucket_secret_key: <from your bucket's access keys>
-bucket_access_key_id: <from your bucket's access keys>
-bucket_name: your-bucket
-bucket_region: lon1
-bucket_endpoint_url: https://lon1.digitaloceanspaces.com
-
-access_secret_key: <random 32+ bytes>
-refresh_secret_key: <random 32+ bytes, different from the above>
-session_secret_key: <random 32+ bytes, different again>
-otp_secret_key: <random 32+ bytes, different again>
-
-google_client_id: <from Google Cloud Console>
-google_client_secret: <from Google Cloud Console>
-google_redirect_url: https://yourdomain.com/api/v1/auth/google/callback
-
-redis_host: redis
-redis_port: 6379
-redis_db: 0
-
-brevo_api_key: <from Brevo>
-from_email: noreply@yourdomain.com`
-
 export const ServerProvisioning: React.FC = () => (
     <>
         <Section>
@@ -60,17 +29,21 @@ export const ServerProvisioning: React.FC = () => (
 
         <Section title="3. Write your production settings">
             <p>
-                Create <InlineCode>infrastructure/ansible/group_vars/vm01.yml</InlineCode>. There's no example file to
-                copy, and it's ignored by Git, as it holds every production secret. Every key must be present, even if
-                it's blank:
+                Your production settings live in <InlineCode>infrastructure/ansible/group_vars/vm01.yml</InlineCode>.
+                It's ignored by Git, as it holds every production secret. Copy the example and fill it in:
             </p>
-            <CodeBlock label="infrastructure/ansible/group_vars/vm01.yml" code={GROUP_VARS} />
+            <CodeBlock code={"cp group_vars/vm01.yml.example group_vars/vm01.yml"} />
+            <p>
+                Each group of settings has a comment saying where its values come from. Every key must be present,
+                even if it's blank, apart from <InlineCode>sentry_dsn</InlineCode>, which is optional.
+            </p>
             <p>Generate each of the four secret keys separately, with a different value for each:</p>
             <CodeBlock code="openssl rand -hex 32" />
             <List>
                 <li><InlineCode>database_host</InlineCode> must be <InlineCode>db</InlineCode> and <InlineCode>redis_host</InlineCode> must be <InlineCode>redis</InlineCode>. These are the container names, not <InlineCode>localhost</InlineCode>.</li>
                 <li><InlineCode>session_secret_key</InlineCode> and <InlineCode>otp_secret_key</InlineCode> are required, even if you don't use Google sign in.</li>
                 <li>If your domain isn't set up yet, fill in the URLs now. You'll re-run the settings playbook once it's live.</li>
+                <li>The Stripe values must all come from live mode. The webhook secret is the production endpoint's, not the one <InlineCode>stripe listen</InlineCode> prints.</li>
             </List>
             <Callout>
                 This file only exists on your machine. Back it up somewhere safe, or you'll have to recreate every

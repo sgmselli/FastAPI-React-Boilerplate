@@ -15,6 +15,7 @@ export const Footer: React.FC = () => {
         ...authLinks,
         { label: "About Us", to: "/about-us" },
         { label: "FAQ", to: "/faq" },
+        { label: "Pricing", to: "/pricing" },
         { label: "Terms & conditions", to: "/terms-and-conditions" },
         { label: "Privacy policy", to: "/privacy-policy" },
     ];

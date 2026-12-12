@@ -7,6 +7,7 @@ import { GoogleOAuth } from "./content/GoogleOAuth";
 import { LegalPages } from "./content/LegalPages";
 import { FileStorage } from "./content/FileStorage";
 import { GoogleAnalytics } from "./content/GoogleAnalytics";
+import { StripePayments } from "./content/StripePayments";
 import { DigitalOceanAccount } from "./content/DigitalOceanAccount";
 import { Infrastructure } from "./content/Infrastructure";
 import { ServerProvisioning } from "./content/ServerProvisioning";
@@ -22,6 +23,7 @@ export interface DocsStepDefinition {
     title: string;
     subtitle: string;
     content: ComponentType;
+    requiresSubscription?: boolean;
 }
 
 // The order here is the order of the guide - the sidebar numbers and previous/next follow it
@@ -67,6 +69,13 @@ export const docsSteps: DocsStepDefinition[] = [
         title: "Google Analytics",
         subtitle: "Track page visits on your production site.",
         content: GoogleAnalytics,
+    },
+    {
+        slug: "stripe-payments",
+        title: "Stripe payments",
+        subtitle: "Take subscription payments with Stripe.",
+        content: StripePayments,
+        requiresSubscription: true,
     },
     {
         slug: "digitalocean-account",

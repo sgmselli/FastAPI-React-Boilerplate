@@ -39,42 +39,13 @@ A `SUCCESS` with `"ping": "pong"` means SSH, the key path, and the inventory are
 
 ## 3. Create `group_vars/vm01.yml`
 
-**This file is gitignored and there is no example to copy** — you have to write it yourself. It holds every production secret, and [`environment_variables.yml`](../../infrastructure/ansible/playbooks/environment_variables.yml) fails with `undefined variable` if any key is missing.
+This file holds every production secret, so it's gitignored. Copy the example and fill it in:
 
-Create `infrastructure/ansible/group_vars/vm01.yml`:
-
-```yaml
----
-app_env: PRODUCTION
-frontend_url: https://yourdomain.com
-
-database_name: yourdb
-database_user: dbadmin
-database_password: <a long random string>
-database_host: db
-
-bucket_secret_key: <from your S3-compatible provider>
-bucket_access_key_id: <from your S3-compatible provider>
-bucket_name: your-bucket
-bucket_region: lon1
-bucket_endpoint_url: https://lon1.digitaloceanspaces.com
-
-access_secret_key: <random 32+ bytes>
-refresh_secret_key: <random 32+ bytes, different from the above>
-session_secret_key: <random 32+ bytes, different again>
-otp_secret_key: <random 32+ bytes, different again>
-
-google_client_id: <from Google Cloud Console>
-google_client_secret: <from Google Cloud Console>
-google_redirect_url: https://yourdomain.com/api/v1/auth/google/callback
-
-redis_host: redis
-redis_port: 6379
-redis_db: 0
-
-brevo_api_key: <from Brevo>
-from_email: noreply@yourdomain.com
+```bash
+cp group_vars/vm01.yml.example group_vars/vm01.yml
 ```
+
+[`vm01.yml.example`](../../infrastructure/ansible/group_vars/vm01.yml.example) has a comment above each group saying where the values come from. Every key must be present - [`environment_variables.yml`](../../infrastructure/ansible/playbooks/environment_variables.yml) fails with `undefined variable` if any is missing. `sentry_dsn` is the one exception: it's optional and commented out (see [Sentry](../monitoring/sentry.md)).
 
 > **`database_host` must be `db` and `redis_host` must be `redis`.** These are Docker Compose service names, not hostnames — containers reach each other by service name on the internal network. `localhost` resolves to the container itself and fails.
 
@@ -89,6 +60,8 @@ Use a different value for each. `SESSION_SECRET_KEY` isn't optional even if you'
 `OTP_SECRET_KEY` isn't optional either. It keys the hash of the 6-digit codes emailed at registration (see [`one_time_password_services.py`](../../backend/app/services/one_time_password_services.py)). The app boots without it, but every registration then fails with a 500. Changing it later invalidates any codes already sent, so users who are mid-verification will need to request a new one.
 
 The Google credentials come from [Google OAuth](../google-oauth.md); Brevo and the bucket keys from whichever providers you're using. Blank values will boot the app but break those features.
+
+The Stripe values must all come from **live mode** - test-mode keys, prices and webhook secrets don't work against live ones. The webhook secret belongs to the production endpoint (`https://yourdomain.com/api/v1/billing/webhook`), not the one `stripe listen` prints locally.
 
 > **`google_redirect_url` must be registered in the Google Cloud Console**, byte for byte, as an authorised redirect URI — and `frontend_url` is where the backend sends the browser after a successful sign-in. Both use your production domain, so if you haven't set up DNS yet ([Domain & SSL](domain-and-ssl.md)), fill them in now and re-run this playbook once the domain resolves.
 
