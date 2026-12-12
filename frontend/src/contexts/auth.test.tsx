@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import userEvent from '@testing-library/user-event'
 
 import { API_URL as API } from '../test/constants'
-import { testUser } from '../test/handlers'
+import { testUser, withSubscription } from '../test/handlers'
 import { server } from '../test/setup'
 import { renderWithProviders, screen, waitFor } from '../test/renderWithProviders'
 import { useAuth } from './auth'
@@ -20,6 +20,7 @@ function AuthConsumer() {
       <span data-testid="loading">{String(loadingUser)}</span>
       <span data-testid="authenticated">{String(isAuthenticated())}</span>
       <span data-testid="user">{user ? user.email : 'none'}</span>
+      <span data-testid="subscribed">{String(user?.is_subscribed ?? 'none')}</span>
       <button
         onClick={() =>
           login({ email: 'test@example.com', password: 'Str0ng!Pass' }).catch(() => {})
@@ -93,6 +94,21 @@ describe('AuthProvider', () => {
 
       await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent(testUser.email))
       expect(screen.getByTestId('authenticated')).toHaveTextContent('true')
+    })
+
+    it('keeps the subscription from the login response', async () => {
+      server.use(
+        http.get(`${API}/user/current`, () => new HttpResponse(null, { status: 401 })),
+        http.post(`${API}/auth/refresh`, () => new HttpResponse(null, { status: 401 })),
+        http.post(`${API}/auth/login`, () => HttpResponse.json(withSubscription())),
+      )
+
+      renderWithProviders(<AuthConsumer />)
+      await waitFor(() => expect(screen.getByTestId('loading')).toHaveTextContent('false'))
+
+      await userEvent.click(screen.getByRole('button', { name: 'login' }))
+
+      await waitFor(() => expect(screen.getByTestId('subscribed')).toHaveTextContent('true'))
     })
 
     it('leaves the user unset when the credentials are rejected', async () => {

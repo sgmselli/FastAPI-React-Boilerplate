@@ -25,8 +25,11 @@ import { CompleteProfileRedirect, CompleteProfileStep } from "./pages/CompletePr
 import { VerifyEmail } from "./pages/VerifyEmail/VerifyEmail";
 import { AboutUs } from "./pages/AboutUs/AboutUs";
 import { Faq } from "./pages/Faq/Faq";
+import { Pricing } from "./pages/Pricing/Pricing";
 import { DocsStep } from "./pages/Docs/DocsStep";
 import { firstDocsPath } from "./pages/Docs/steps";
+import { BillingSuccess } from "./pages/Billing/BillingSuccess";
+import { Membership } from "./pages/Membership/Membership";
 
 function App() {
 
@@ -43,6 +46,7 @@ function App() {
               <Route element={<PublicLayout />}>
                 <Route path="/about-us" element={<AboutUs />} />
                 <Route path="/faq" element={<Faq />} />
+                <Route path="/pricing" element={<Pricing />} />
                 <Route path="/privacy-policy" element={<PrivacyPolicy />} />
                 <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
                 <Route path="/auth/callback" element={<AuthCallback />} />
@@ -60,6 +64,8 @@ function App() {
                     <Route path="/docs" element={<Navigate to={firstDocsPath} replace />} />
                     <Route path="/docs/:slug" element={<DocsStep />} />
                     <Route path="/settings" element={<Settings />} />
+                    <Route path="/membership" element={<Membership />} />
+                    <Route path="/billing/success" element={<BillingSuccess />} />
                   </Route>
                 </Route>
 

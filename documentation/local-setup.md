@@ -39,6 +39,18 @@ No `psql` step needed here — the official `postgres` image auto-creates the `b
 - **App: [http://localhost:3000](http://localhost:3000)** — the Vite dev server. It proxies `/api/*` to the reverse proxy on port 80, which routes it to the backend.
 - Backend directly: [http://localhost:8000](http://localhost:8000) (docs at `/docs`)
 
+## 3. Payments (optional)
+
+Subscriptions need Stripe test keys in `.env` and the Stripe CLI forwarding webhooks to the backend. Leave this running alongside the stack:
+
+```bash
+stripe listen \
+  --events customer.subscription.created,customer.subscription.updated,customer.subscription.deleted \
+  --forward-to localhost:8000/api/v1/billing/webhook
+```
+
+Its `whsec_...` secret is `STRIPE_WEBHOOK_SECRET`. Full setup is in [Stripe Payments](stripe.md).
+
 ---
 
 Setting up a test database and running the test suite is covered separately in [Automated Testing](automated-testing.md).

@@ -5,8 +5,9 @@ from pydantic import BaseModel
 class SubscriptionResponse(BaseModel):
     status: str
     current_period_end: datetime | None
-    cancel_at_period_end: bool
+    cancels_at: datetime | None
     started_at: datetime
+    has_ended: bool
 
     model_config = {"from_attributes": True}
 

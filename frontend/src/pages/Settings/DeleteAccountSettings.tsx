@@ -5,12 +5,13 @@ import { deleteCurrentUser } from "../../api/user";
 import { useAuth } from "../../contexts/auth";
 import { useToast } from "../../contexts/toast";
 import { parseApiError } from "../../utils/apiErrors";
+import { subscriptionState } from "../../utils/billing";
 
 const CONFIRMATION_TEXT = "DELETE";
 
 export const DeleteAccountSettings: React.FC = () => {
 
-    const { setUser } = useAuth();
+    const { user, setUser } = useAuth();
     const { showToast } = useToast();
     const navigate = useNavigate();
 
@@ -108,6 +109,14 @@ export const DeleteAccountSettings: React.FC = () => {
                                 <p className="text-[15px] text-gray-600">
                                     This permanently deletes your account and signs you out. It can't be undone.
                                 </p>
+                                {
+                                    subscriptionState(user) !== "none" && (
+                                        <p className="text-[15px] text-gray-600">
+                                            Your subscription will be cancelled immediately, and you won't be refunded
+                                            for the rest of the current billing period.
+                                        </p>
+                                    )
+                                }
                             </div>
 
                             {

@@ -10,6 +10,8 @@ What you get out of the box.
 
 **File storage** — Upload, delete and serve files from S3-compatible object storage using presigned URLs. See [File Storage](file-storage.md).
 
+**Subscription payments** — A monthly subscription through Stripe Checkout, synced by webhook, cancelled and resumed from the app, and used to lock features. See [Stripe Payments](stripe.md).
+
 **Google Analytics** — GA4 tag, ready for a measurement ID. See [Google Analytics](google-analytics.md).
 
 **404 handling** — Catch-all route with a not-found page, and an SPA fallback so deep links survive a refresh.

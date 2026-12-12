@@ -13,12 +13,12 @@ from app.services.user_services import UserService
 from tests.unit.mocks import make_payment_subscription
 
 
-async def add_subscription(db_session: AsyncSession, user, status: str = "active") -> None:
+async def add_subscription(db_session: AsyncSession, user, status: str = "active", cancels_at: datetime | None = None) -> None:
     db_session.add(Subscription(
         user_id=user.id,
         payment_subscription_id="sub_test",
         status=status,
-        cancel_at_period_end=False,
+        cancels_at=cancels_at,
         started_at=datetime.now(timezone.utc),
     ))
     await db_session.commit()
@@ -68,27 +68,74 @@ class TestCheckoutSession:
         assert response.status_code == 502
 
 
-class TestPortalSession:
-    async def test_requires_a_billing_account(self, client: AsyncClient, payment_client, make_user):
-        user = await make_user(email="portal-none@example.com")
-        client.cookies.set("access_token", create_access_token({"sub": str(user.id)}))
+async def subscribe(db_session: AsyncSession, user, status: str = "active", cancels_at: datetime | None = None) -> None:
+    user.payment_customer_id = "cus_test"
+    await add_subscription(db_session, user, status=status, cancels_at=cancels_at)
 
-        response = await client.post("/api/v1/billing/portal-session")
 
-        assert response.status_code == 404
-
-    async def test_returns_the_portal_url(
+class TestCancel:
+    async def test_schedules_the_cancellation_and_returns_the_user(
         self, client: AsyncClient, payment_client, make_user, db_session: AsyncSession
     ):
-        user = await make_user(email="portal@example.com")
-        user.payment_customer_id = "cus_portal"
-        await db_session.commit()
+        user = await make_user(email="cancel@example.com")
+        await subscribe(db_session, user)
         client.cookies.set("access_token", create_access_token({"sub": str(user.id)}))
 
-        response = await client.post("/api/v1/billing/portal-session")
+        response = await client.post("/api/v1/billing/cancel")
 
         assert response.status_code == 200
-        assert response.json() == {"url": "https://billing.payments.test/session"}
+        payment_client.cancel_at_period_end.assert_awaited_once_with("sub_test")
+        body = response.json()
+        assert body["is_subscribed"] is True
+        assert body["subscription"]["cancels_at"] == "2030-03-17T00:00:00Z"
+
+    async def test_requires_a_subscription(self, client: AsyncClient, payment_client, make_user):
+        user = await make_user(email="cancel-none@example.com")
+        client.cookies.set("access_token", create_access_token({"sub": str(user.id)}))
+
+        response = await client.post("/api/v1/billing/cancel")
+
+        assert response.status_code == 409
+        payment_client.cancel_at_period_end.assert_not_awaited()
+
+    async def test_rejects_a_subscription_that_is_not_active(
+        self, client: AsyncClient, payment_client, make_user, db_session: AsyncSession
+    ):
+        user = await make_user(email="cancel-past-due@example.com")
+        await subscribe(db_session, user, status="past_due")
+        client.cookies.set("access_token", create_access_token({"sub": str(user.id)}))
+
+        response = await client.post("/api/v1/billing/cancel")
+
+        assert response.status_code == 409
+        payment_client.cancel_at_period_end.assert_not_awaited()
+
+    async def test_provider_failure_returns_502(
+        self, client: AsyncClient, payment_client, make_user, db_session: AsyncSession
+    ):
+        user = await make_user(email="cancel-fail@example.com")
+        await subscribe(db_session, user)
+        client.cookies.set("access_token", create_access_token({"sub": str(user.id)}))
+        payment_client.cancel_at_period_end.side_effect = PaymentClientException()
+
+        response = await client.post("/api/v1/billing/cancel")
+
+        assert response.status_code == 502
+
+
+class TestResume:
+    async def test_resumes_and_returns_the_user(
+        self, client: AsyncClient, payment_client, make_user, db_session: AsyncSession
+    ):
+        user = await make_user(email="resume@example.com")
+        await subscribe(db_session, user, cancels_at=datetime(2030, 3, 17, tzinfo=timezone.utc))
+        client.cookies.set("access_token", create_access_token({"sub": str(user.id)}))
+
+        response = await client.post("/api/v1/billing/resume")
+
+        assert response.status_code == 200
+        payment_client.resume_subscription.assert_awaited_once_with("sub_test")
+        assert response.json()["subscription"]["cancels_at"] is None
 
 
 class TestWebhook:
@@ -129,8 +176,9 @@ class TestWebhook:
         body = (await client.get("/api/v1/user/current")).json()
         assert body["is_subscribed"] is True
         assert body["subscription"]["status"] == "active"
-        assert body["subscription"]["cancel_at_period_end"] is False
+        assert body["subscription"]["cancels_at"] is None
         assert body["subscription"]["started_at"] == "2030-02-17T00:00:00Z"
+        assert body["subscription"]["has_ended"] is False
 
     async def test_cancellation_unsubscribes_the_user(
         self, client: AsyncClient, payment_client, make_user, db_session: AsyncSession

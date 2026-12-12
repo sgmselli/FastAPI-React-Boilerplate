@@ -46,13 +46,19 @@ def make_mock_s3_client() -> MagicMock:
 def make_mock_payment_client() -> MagicMock:
     """
     PaymentClient stand-in. The create methods return fake ids and URLs so tests
-    can assert what was passed through. parse_webhook is sync on the real client
-    and returns None (an ignored webhook) unless a test sets it.
+    can assert what was passed through. Cancelling and resuming return the
+    subscription as the provider would afterwards. parse_webhook is sync on the
+    real client and returns None (an ignored webhook) unless a test sets it.
     """
     payment_client = MagicMock()
     payment_client.create_customer = AsyncMock(return_value="cus_test")
+    payment_client.has_live_subscription = AsyncMock(return_value=False)
+    payment_client.expire_open_checkout_sessions = AsyncMock()
     payment_client.create_checkout_session = AsyncMock(return_value="https://checkout.payments.test/session")
-    payment_client.create_portal_session = AsyncMock(return_value="https://billing.payments.test/session")
+    payment_client.cancel_at_period_end = AsyncMock(
+        return_value=make_payment_subscription(cancels_at=datetime(2030, 3, 17, tzinfo=timezone.utc))
+    )
+    payment_client.resume_subscription = AsyncMock(return_value=make_payment_subscription())
     payment_client.retrieve_subscription = AsyncMock()
     payment_client.delete_customer = AsyncMock()
     payment_client.parse_webhook = MagicMock(return_value=None)
@@ -62,7 +68,7 @@ def make_payment_subscription(
     subscription_id: str = "sub_test",
     customer_id: str = "cus_test",
     status: str = "active",
-    cancel_at_period_end: bool = False,
+    cancels_at: datetime | None = None,
     current_period_end: datetime | None = datetime(2030, 3, 17, tzinfo=timezone.utc),
     started_at: datetime = datetime(2030, 2, 17, tzinfo=timezone.utc),
 ) -> PaymentSubscription:
@@ -70,7 +76,7 @@ def make_payment_subscription(
         id=subscription_id,
         customer_id=customer_id,
         status=status,
-        cancel_at_period_end=cancel_at_period_end,
+        cancels_at=cancels_at,
         current_period_end=current_period_end,
         started_at=started_at,
     )

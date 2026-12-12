@@ -78,6 +78,7 @@ describe('PublicLayout navbar', () => {
       renderLayout()
 
       await navbar().findByRole('link', { name: 'Log in' })
+      expect(navbar().getByRole('link', { name: 'Pricing' })).toHaveAttribute('href', '/pricing')
       expect(navbar().getByRole('link', { name: 'FAQ' })).toHaveAttribute('href', '/faq')
       expect(navbar().getByRole('link', { name: 'About us' })).toHaveAttribute('href', '/about-us')
     })

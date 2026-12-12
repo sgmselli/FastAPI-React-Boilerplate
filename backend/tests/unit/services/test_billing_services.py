@@ -1,6 +1,8 @@
+from datetime import datetime, timezone
+
 import pytest
 
-from app.exceptions.billing import AlreadySubscribed, NoBillingAccount
+from app.exceptions.billing import AlreadySubscribed, NoActiveSubscription
 from app.exceptions.payment import InvalidWebhook
 from app.models.subscription import Subscription
 from app.models.user import User
@@ -31,6 +33,30 @@ class TestCreateCheckoutSession:
         assert user.payment_customer_id == "cus_test"
         session.flush.assert_awaited_once()
 
+    async def test_rejects_a_subscription_paid_in_another_tab(self):
+        # Stripe has the subscription, but its webhook hasn't synced it here yet
+        user = make_user("cus_test")
+        payment_client = make_mock_payment_client()
+        payment_client.has_live_subscription.return_value = True
+
+        with pytest.raises(AlreadySubscribed):
+            await BillingService(make_session_for(user), payment_client).create_checkout_session(user)
+
+        payment_client.has_live_subscription.assert_awaited_once_with("cus_test")
+        payment_client.create_checkout_session.assert_not_awaited()
+
+    async def test_expires_other_open_checkouts_before_creating_one(self):
+        user = make_user("cus_test")
+        payment_client = make_mock_payment_client()
+        calls = []
+        payment_client.expire_open_checkout_sessions.side_effect = lambda *_: calls.append("expire")
+        payment_client.create_checkout_session.side_effect = lambda *_, **__: calls.append("create") or "https://checkout"
+
+        await BillingService(make_session_for(user), payment_client).create_checkout_session(user)
+
+        payment_client.expire_open_checkout_sessions.assert_awaited_once_with("cus_test")
+        assert calls == ["expire", "create"]
+
     async def test_reuses_an_existing_customer(self):
         user = make_user(payment_customer_id="cus_existing")
         payment_client = make_mock_payment_client()
@@ -49,7 +75,7 @@ class TestCreateCheckoutSession:
 
         assert payment_client.create_checkout_session.call_args.kwargs == {
             "success_url": "http://localhost:3000/billing/success",
-            "cancel_url": "http://localhost:3000/settings",
+            "cancel_url": "http://localhost:3000/membership",
         }
 
     @pytest.mark.parametrize("status", ["active", "trialing", "past_due"])
@@ -70,18 +96,66 @@ class TestCreateCheckoutSession:
         assert url == "https://checkout.payments.test/session"
 
 
-class TestCreatePortalSession:
-    async def test_returns_the_portal_url(self):
+class TestCancelSubscription:
+    async def test_schedules_the_cancellation_and_syncs_the_result(self, mocker):
+        user = make_user("cus_test", Subscription(payment_subscription_id="sub_test", status="active"))
+        payment_client = make_mock_payment_client()
+        service = BillingService(make_mock_session(), payment_client)
+        sync = mocker.patch.object(service, "sync_subscription")
+
+        await service.cancel_subscription(user)
+
+        payment_client.cancel_at_period_end.assert_awaited_once_with("sub_test")
+        sync.assert_awaited_once_with(payment_client.cancel_at_period_end.return_value)
+
+    @pytest.mark.parametrize("subscription", [
+        None,
+        Subscription(payment_subscription_id="sub_test", status="canceled"),
+        Subscription(payment_subscription_id="sub_test", status="past_due"),
+        Subscription(payment_subscription_id="sub_test", status="incomplete"),
+    ])
+    async def test_requires_an_active_subscription(self, subscription):
         payment_client = make_mock_payment_client()
 
-        url = await BillingService(make_mock_session(), payment_client).create_portal_session(make_user("cus_test"))
+        with pytest.raises(NoActiveSubscription):
+            await BillingService(make_mock_session(), payment_client).cancel_subscription(make_user("cus_test", subscription))
 
-        assert url == "https://billing.payments.test/session"
-        payment_client.create_portal_session.assert_awaited_once_with("cus_test", return_url="http://localhost:3000/settings")
+        payment_client.cancel_at_period_end.assert_not_awaited()
 
-    async def test_requires_a_customer(self):
-        with pytest.raises(NoBillingAccount):
-            await BillingService(make_mock_session(), make_mock_payment_client()).create_portal_session(make_user())
+
+class TestResumeSubscription:
+    async def test_resumes_and_syncs_the_result(self, mocker):
+        user = make_user("cus_test", Subscription(
+            payment_subscription_id="sub_test",
+            status="active",
+            cancels_at=datetime(2030, 3, 17, tzinfo=timezone.utc),
+        ))
+        payment_client = make_mock_payment_client()
+        service = BillingService(make_mock_session(), payment_client)
+        sync = mocker.patch.object(service, "sync_subscription")
+
+        await service.resume_subscription(user)
+
+        payment_client.resume_subscription.assert_awaited_once_with("sub_test")
+        sync.assert_awaited_once_with(payment_client.resume_subscription.return_value)
+
+    async def test_does_nothing_when_no_cancellation_is_scheduled(self):
+        subscription = Subscription(payment_subscription_id="sub_test", status="active")
+        payment_client = make_mock_payment_client()
+
+        result = await BillingService(make_mock_session(), payment_client).resume_subscription(make_user("cus_test", subscription))
+
+        assert result is subscription
+        payment_client.resume_subscription.assert_not_awaited()
+
+    @pytest.mark.parametrize("subscription", [None, Subscription(payment_subscription_id="sub_test", status="past_due")])
+    async def test_requires_an_active_subscription(self, subscription):
+        payment_client = make_mock_payment_client()
+
+        with pytest.raises(NoActiveSubscription):
+            await BillingService(make_mock_session(), payment_client).resume_subscription(make_user("cus_test", subscription))
+
+        payment_client.resume_subscription.assert_not_awaited()
 
 
 class TestHandleWebhook:

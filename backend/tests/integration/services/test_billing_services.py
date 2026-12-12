@@ -28,12 +28,12 @@ class TestSyncSubscription:
     async def test_creates_a_subscription_for_the_customer(self, make_user, db_session: AsyncSession):
         user = await make_customer(make_user, db_session, "sync-create@example.com")
 
-        subscription = await make_service(db_session).sync_subscription(make_payment_subscription(cancel_at_period_end=True))
+        subscription = await make_service(db_session).sync_subscription(make_payment_subscription(cancels_at=datetime(2030, 3, 17, tzinfo=timezone.utc)))
 
         assert subscription.user_id == user.id
         assert subscription.payment_subscription_id == "sub_test"
         assert subscription.status == "active"
-        assert subscription.cancel_at_period_end is True
+        assert subscription.cancels_at == datetime(2030, 3, 17, tzinfo=timezone.utc)
         assert subscription.current_period_end == datetime(2030, 3, 17, tzinfo=timezone.utc)
         assert subscription.started_at == datetime(2030, 2, 17, tzinfo=timezone.utc)
 
@@ -56,7 +56,6 @@ class TestSyncSubscription:
             user_id=user.id,
             payment_subscription_id="sub_test",
             status="incomplete",
-            cancel_at_period_end=False,
             started_at=datetime.now(timezone.utc),
             created_at=datetime.now(timezone.utc),
             updated_at=datetime.now(timezone.utc),

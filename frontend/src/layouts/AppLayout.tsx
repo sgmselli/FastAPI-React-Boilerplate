@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
-import { Menu, X } from "lucide-react";
+import { Lock, Menu, X } from "lucide-react";
 
 import { Logo } from "../components/Logo";
+import { useAuth } from "../contexts/auth";
 import { SidebarUserMenu } from "../components/SidebarUserMenu/SidebarUserMenu";
 import { docsPath, docsSteps, firstDocsPath } from "../pages/Docs/steps";
 
@@ -11,27 +12,34 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
         isActive ? "bg-gray-200/70 text-color" : "text-gray-600 hover:bg-gray-200/50 hover:text-gray-900"
     }`;
 
-const StepLinks: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }) => (
-    <>
-        {docsSteps.map(({ slug, title }, idx) => (
-            <NavLink key={slug} to={docsPath(slug)} onClick={onNavigate} className={linkClass}>
-                {({ isActive }) => (
-                    <>
-                        <span
-                            aria-hidden="true"
-                            className={`h-6 w-6 flex-shrink-0 flex items-center justify-center rounded-full text-xs font-semibold ${
-                                isActive ? "fastapi-color-bg text-white" : "bg-gray-200 text-gray-600"
-                            }`}
-                        >
-                            {idx + 1}
-                        </span>
-                        {title}
-                    </>
-                )}
-            </NavLink>
-        ))}
-    </>
-);
+const StepLinks: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }) => {
+    const { user } = useAuth();
+
+    return (
+        <>
+            {docsSteps.map(({ slug, title, requiresSubscription }, idx) => (
+                <NavLink key={slug} to={docsPath(slug)} onClick={onNavigate} className={linkClass}>
+                    {({ isActive }) => (
+                        <>
+                            <span
+                                aria-hidden="true"
+                                className={`h-6 w-6 flex-shrink-0 flex items-center justify-center rounded-full text-xs font-semibold ${
+                                    isActive ? "fastapi-color-bg text-white" : "bg-gray-200 text-gray-600"
+                                }`}
+                            >
+                                {idx + 1}
+                            </span>
+                            {title}
+                            {requiresSubscription && !user?.is_subscribed && (
+                                <Lock className="ml-auto h-4 w-4 flex-shrink-0 text-gray-400" role="img" aria-label="Subscribers only" />
+                            )}
+                        </>
+                    )}
+                </NavLink>
+            ))}
+        </>
+    );
+};
 
 const SidebarContent: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }) => (
     <div className="h-full flex flex-col">

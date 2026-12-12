@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
-import { CircleHelp, Info, LogIn, UserPlus } from "lucide-react";
+import { CircleHelp, Info, LogIn, Tag, UserPlus } from "lucide-react";
 
 import { useAuth } from "../contexts/auth";
 import { Logo } from "../components/Logo";
@@ -10,8 +10,9 @@ import { MobileMenu } from "../components/Navbar/MobileMenu";
 import type { MobileMenuItem } from "../components/Navbar/MobileMenu";
 
 const pageItems: MobileMenuItem[] = [
-    { label: "FAQ", to: "/faq", icon: CircleHelp },
     { label: "About us", to: "/about-us", icon: Info },
+    { label: "FAQ", to: "/faq", icon: CircleHelp },
+    { label: "Pricing", to: "/pricing", icon: Tag },
 ];
 
 const guestItems: MobileMenuItem[] = [

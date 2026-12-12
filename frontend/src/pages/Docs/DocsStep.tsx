@@ -3,10 +3,13 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import usePageTitle from "../../hooks/usePageTitle";
 import { ContentNotFound } from "../../components/ContentNotFound";
+import { useAuth } from "../../contexts/auth";
 import { docsPath, docsSteps } from "./steps";
+import { SubscriptionLocked } from "./SubscriptionLocked";
 
 export const DocsStep: React.FC = () => {
 
+    const { user } = useAuth();
     const { slug } = useParams();
     const index = docsSteps.findIndex((step) => step.slug === slug);
     const step = docsSteps[index];
@@ -20,6 +23,9 @@ export const DocsStep: React.FC = () => {
     const previous = docsSteps[index - 1];
     const next = docsSteps[index + 1];
     const Content = step.content;
+    // A UX lock only - the content still ships in the bundle. Anything that must
+    // stay private belongs behind require_active_subscription on the backend
+    const locked = step.requiresSubscription && !user?.is_subscribed;
 
     return (
         <article className="flex flex-col text-color">
@@ -29,7 +35,7 @@ export const DocsStep: React.FC = () => {
             </header>
 
             <div className="mt-10 flex flex-col gap-12 text-lg leading-relaxed text-gray-800">
-                <Content />
+                {locked ? <SubscriptionLocked /> : <Content />}
             </div>
 
             {(previous || next) && (
